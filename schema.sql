@@ -26,3 +26,14 @@ create policy open_all on players for all to anon, authenticated using (true) wi
 create policy open_all on matches for all to anon, authenticated using (true) with check (true);
 grant select, insert, update, delete on players, matches to anon, authenticated;
 grant usage, select on all sequences in schema public to anon, authenticated;
+
+-- 分组（2026-12-31 新增）
+create table player_groups (
+  id bigint generated always as identity primary key,
+  name text not null unique,
+  member_ids bigint[] not null default '{}',   -- 组内球员 id
+  created_at timestamptz not null default now()
+);
+alter table player_groups enable row level security;
+create policy open_all on player_groups for all to anon, authenticated using (true) with check (true);
+grant select, insert, update, delete on player_groups to anon, authenticated;
