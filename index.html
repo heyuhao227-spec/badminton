@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f7a4d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="羽球记分">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>羽球记分</title>
+<style>
+  :root {
+    --green: #1f7a4d;
+    --green-soft: #e6f3ec;
+    --red: #c2410c;
+    --red-soft: #fdeee6;
+    --ink: #1c2421;
+    --muted: #6b7672;
+    --line: #e3e8e5;
+    --bg: #f5f7f6;
+    --card: #ffffff;
+    --tabh: 62px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  body { padding-bottom: calc(var(--tabh) + env(safe-area-inset-bottom) + 16px); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--green); color: #fff;
+    padding: calc(env(safe-area-inset-top) + 12px) 16px 12px; display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  header button { background: rgba(255,255,255,.18); color: #fff; border: 0; border-radius: 8px; padding: 6px 10px; font-size: 14px; }
+  main { max-width: 560px; margin: 0 auto; padding: 12px; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .card { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .card h2 { font-size: 15px; margin: 0 0 10px; color: var(--muted); font-weight: 600; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .row + .row { margin-top: 10px; }
+  .label { width: 64px; flex: none; color: var(--muted); font-size: 14px; }
+  .grow { flex: 1; min-width: 0; }
+
+  .seg { display: flex; background: var(--bg); border-radius: 10px; padding: 3px; }
+  .seg button { flex: 1; border: 0; background: transparent; padding: 9px 4px; border-radius: 8px; font-size: 15px; color: var(--muted); }
+  .seg button.on { background: #fff; color: var(--green); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 14px; font-size: 15px; color: var(--ink); }
+  .chip.on { background: var(--green); border-color: var(--green); color: #fff; }
+  .chip.onB { background: var(--red); border-color: var(--red); color: #fff; }
+  .chip:disabled { opacity: .35; }
+
+  input, select, textarea { font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: #fff; color: var(--ink); width: 100%; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--green-soft); border-color: var(--green); }
+  input.num { width: 60px; text-align: center; padding: 9px 4px; }
+  .fmt .label { width: 40px; }
+  .fmt .chips { flex-wrap: nowrap; gap: 6px; }
+  .fmt .chip { padding: 7px 0; width: 44px; text-align: center; }
+  .side-title { font-weight: 600; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .side-title .tag { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .sideA .side-title span:first-child { color: var(--green); }
+  .sideB .side-title span:first-child { color: var(--red); }
+  .side + .side { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
+
+  .game { display: flex; align-items: center; gap: 10px; justify-content: center; }
+  .game + .game { margin-top: 10px; }
+  .game .gname { width: 52px; color: var(--muted); font-size: 14px; }
+  .game input { width: 76px; text-align: center; font-size: 22px; font-weight: 600; padding: 8px 4px; }
+  .game input.a { color: var(--green); }
+  .game input.b { color: var(--red); }
+  .game .x { border: 0; background: transparent; color: var(--muted); font-size: 20px; width: 32px; }
+  .btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 14px; font-size: 17px; font-weight: 600; background: var(--green); color: #fff; }
+  .btn:disabled { opacity: .5; }
+  .btn.ghost { background: var(--green-soft); color: var(--green); font-weight: 500; padding: 10px; font-size: 15px; }
+  .summary { text-align: center; font-size: 15px; color: var(--muted); margin: 12px 0 2px; min-height: 22px; }
+  .summary b { color: var(--ink); font-size: 18px; }
+
+  .match { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .match:last-child { border-bottom: 0; }
+  .match .meta { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+  .match .teams { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin-top: 6px; }
+  .match .t { font-size: 16px; }
+  .match .t.win { font-weight: 700; }
+  .match .t.win::after { content: " 胜"; font-size: 12px; color: #fff; background: var(--green); border-radius: 4px; padding: 0 4px; margin-left: 4px; vertical-align: 2px; }
+  .match .sc { font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; font-size: 15px; white-space: nowrap; }
+  .match .sc b { color: var(--ink); }
+  .match .note { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .del { border: 0; background: transparent; color: var(--muted); font-size: 13px; padding: 2px 6px; }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 9px 4px; text-align: center; font-size: 15px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; color: var(--muted); font-weight: 500; }
+  td.name { text-align: left; font-weight: 600; }
+  tr.tap { cursor: pointer; }
+  .rank { width: 28px; color: var(--muted); }
+  .rank.top { color: #b7791f; font-weight: 700; }
+
+  .h2h { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; gap: 8px; }
+  .h2h .big { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .h2h .big.a { color: var(--green); }
+  .h2h .big.b { color: var(--red); }
+  .h2h .who { font-size: 14px; color: var(--muted); }
+  .stat-line { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .stat-line:last-child { border-bottom: 0; }
+
+  .plist .p { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .plist .p:last-child { border-bottom: 0; }
+  .empty { text-align: center; color: var(--muted); padding: 24px 8px; font-size: 15px; }
+
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: #fff; border-top: 1px solid var(--line);
+    display: flex; padding-bottom: env(safe-area-inset-bottom); }
+  nav button { flex: 1; height: var(--tabh); border: 0; background: transparent; color: var(--muted); font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  nav button .ic { font-size: 21px; line-height: 1; }
+  nav button.on { color: var(--green); font-weight: 600; }
+
+  #toast { position: fixed; left: 50%; bottom: calc(var(--tabh) + env(safe-area-inset-bottom) + 20px); transform: translateX(-50%);
+    background: rgba(28,36,33,.92); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 15px; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 86vw; text-align: center; z-index: 20; }
+  #toast.show { opacity: 1; }
+  .loading { position: fixed; top: 0; left: 0; height: 3px; background: #ffd166; width: 0; z-index: 30; transition: width .3s; }
+</style>
+</head>
+<body>
+<div class="loading" id="loading"></div>
+<header>
+  <h1>🏸 羽球记分</h1>
+  <button id="refreshBtn" type="button">刷新</button>
+</header>
+
+<main>
+  <!-- 记一场 -->
+  <section class="view active" id="v-record">
+    <div class="card">
+      <div class="row"><span class="label">日期</span><input class="grow" type="date" id="fDate"></div>
+      <div class="row"><span class="label">类型</span>
+        <div class="seg grow" id="fKind">
+          <button type="button" data-v="singles" class="on">单打</button>
+          <button type="button" data-v="doubles">双打</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="side sideA">
+        <div class="side-title"><span>A 方</span><span class="tag" id="needA"></span></div>
+        <div class="chips" id="pickA"></div>
+      </div>
+      <div class="side sideB">
+        <div class="side-title"><span>B 方</span><span class="tag" id="needB"></span></div>
+        <div class="chips" id="pickB"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>赛制（以当时为准，可直接改数字）</h2>
+      <div class="row fmt"><span class="label">每局</span>
+        <div class="chips grow" id="ppgChips"></div>
+        <input class="num" type="number" inputmode="numeric" min="1" id="fPpg">
+        <span>分</span>
+      </div>
+      <div class="row fmt"><span class="label">局数</span>
+        <div class="chips grow" id="boChips"></div>
+        <input class="num" type="number" inputmode="numeric" min="1" id="fBo">
+        <span>局</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>比分（A : B）</h2>
+      <div id="games"></div>
+      <div style="margin-top:12px"><button class="btn ghost" type="button" id="addGame">＋ 加一局</button></div>
+      <div class="summary" id="summary"></div>
+    </div>
+
+    <div class="card">
+      <input type="text" id="fNote" placeholder="备注（可不填）" maxlength="100">
+    </div>
+
+    <button class="btn" type="button" id="saveBtn">保存这场比赛</button>
+  </section>
+
+  <!-- 记录 -->
+  <section class="view" id="v-history">
+    <div class="card">
+      <div class="seg" id="hKind">
+        <button type="button" data-v="all" class="on">全部</button>
+        <button type="button" data-v="singles">单打</button>
+        <button type="button" data-v="doubles">双打</button>
+      </div>
+      <div class="row"><select id="hPlayer" class="grow"></select></div>
+    </div>
+    <div class="card" id="historyList"></div>
+  </section>
+
+  <!-- 排行 -->
+  <section class="view" id="v-rank">
+    <div class="card">
+      <div class="seg" id="rKind">
+        <button type="button" data-v="all" class="on">全部</button>
+        <button type="button" data-v="singles">单打</button>
+        <button type="button" data-v="doubles">双打</button>
+      </div>
+    </div>
+    <div class="card" id="rankBox"></div>
+    <div class="empty" style="padding-top:0">按胜率排序，胜率相同看胜场、净胜分。点名字看交手。</div>
+  </section>
+
+  <!-- 交手 -->
+  <section class="view" id="v-h2h">
+    <div class="card">
+      <div class="row"><select id="hA" class="grow"></select><span>vs</span><select id="hB" class="grow"></select></div>
+    </div>
+    <div id="h2hBox"></div>
+  </section>
+
+  <!-- 球员 -->
+  <section class="view" id="v-players">
+    <div class="card">
+      <div class="row">
+        <input type="text" id="newName" class="grow" placeholder="输入球员名字" maxlength="20">
+        <button class="btn" style="width:auto;padding:10px 18px;font-size:16px" type="button" id="addPlayer">添加</button>
+      </div>
+    </div>
+    <div class="card plist" id="playerList"></div>
+  </section>
+</main>
+
+<nav id="tabs">
+  <button type="button" data-v="record" class="on"><span class="ic">✏️</span>记一场</button>
+  <button type="button" data-v="history"><span class="ic">📋</span>记录</button>
+  <button type="button" data-v="rank"><span class="ic">🏆</span>排行</button>
+  <button type="button" data-v="h2h"><span class="ic">⚔️</span>交手</button>
+  <button type="button" data-v="players"><span class="ic">👥</span>球员</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+// ---- Supabase 配置（publishable key 本来就是给网页用的公开密钥）----
+const SB_URL = "https://nrzduejdddthuunnoiqi.supabase.co/rest/v1/";
+const SB_KEY = "sb_publishable_Fsky1zkdbFzyfMzN_BTlAQ_pSBrReyN";
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+let players = [];   // [{id, name}]
+let matches = [];   // newest first
+const pname = (id) => (players.find((p) => p.id === id) || { name: "（已删除）" }).name;
+
+// ---------- 网络 ----------
+let pending = 0;
+function busy(d) {
+  pending += d;
+  $("#loading").style.width = pending > 0 ? "70%" : "0";
+}
+async function api(path, opts = {}) {
+  busy(1);
+  try {
+    const r = await fetch(SB_URL + path, {
+      ...opts,
+      headers: { apikey: SB_KEY, "Content-Type": "application/json", Prefer: "return=representation", ...(opts.headers || {}) },
+    });
+    if (!r.ok) throw new Error((await r.text()) || r.statusText);
+    const t = await r.text();
+    return t ? JSON.parse(t) : null;
+  } finally {
+    busy(-1);
+  }
+}
+async function loadAll(silent) {
+  try {
+    const [p, m] = await Promise.all([
+      api("players?select=id,name&order=created_at.asc"),
+      api("matches?select=*&order=played_on.desc,created_at.desc"),
+    ]);
+    players = p;
+    matches = m;
+    renderAll();
+    if (!silent) toast("已更新");
+  } catch (e) {
+    toast("连不上服务器，请检查网络后点「刷新」");
+    console.error(e);
+  }
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+// ---------- 通用：分段按钮 ----------
+function seg(el, onChange) {
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    el.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    onChange(b.dataset.v);
+  });
+  return () => el.querySelector("button.on").dataset.v;
+}
+
+// ---------- 底部标签 ----------
+function showView(v) {
+  document.querySelectorAll(".view").forEach((s) => s.classList.toggle("active", s.id === "v-" + v));
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  window.scrollTo(0, 0);
+}
+$("#tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b) showView(b.dataset.v);
+});
+$("#refreshBtn").onclick = () => loadAll(false);
+
+// ---------- 记一场 ----------
+const form = {
+  kind: "singles",
+  A: [],
+  B: [],
+};
+function todayStr() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+}
+$("#fDate").value = todayStr();
+seg($("#fKind"), (v) => {
+  form.kind = v;
+  const n = need();
+  form.A = form.A.slice(0, n);
+  form.B = form.B.slice(0, n);
+  renderPickers();
+});
+const need = () => (form.kind === "singles" ? 1 : 2);
+
+function renderPickers() {
+  ["A", "B"].forEach((side) => {
+    const other = side === "A" ? "B" : "A";
+    const box = $("#pick" + side);
+    if (!players.length) {
+      box.innerHTML = '<span class="tag" style="color:var(--muted)">先到「球员」里添加名字</span>';
+    } else {
+      box.innerHTML = players
+        .map((p) => {
+          const on = form[side].includes(p.id);
+          const dis = form[other].includes(p.id);
+          return `<button type="button" class="chip ${on ? (side === "A" ? "on" : "onB") : ""}" data-id="${p.id}" ${dis ? "disabled" : ""}>${esc(p.name)}</button>`;
+        })
+        .join("");
+    }
+    const left = need() - form[side].length;
+    $("#need" + side).textContent = left > 0 ? `还需选 ${left} 人` : "✓";
+  });
+}
+["A", "B"].forEach((side) => {
+  $("#pick" + side).addEventListener("click", (e) => {
+    const b = e.target.closest("button.chip");
+    if (!b || b.disabled) return;
+    const id = Number(b.dataset.id);
+    const arr = form[side];
+    const i = arr.indexOf(id);
+    if (i >= 0) arr.splice(i, 1);
+    else {
+      arr.push(id);
+      if (arr.length > need()) arr.shift();
+    }
+    renderPickers();
+  });
+});
+
+// 赛制：预设 + 可手填
+function presetChips(box, input, values, fmt) {
+  box.innerHTML = values.map((v) => `<button type="button" class="chip" data-v="${v}">${fmt(v)}</button>`).join("");
+  const sync = () => box.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c.dataset.v === input.value));
+  box.addEventListener("click", (e) => {
+    const b = e.target.closest(".chip");
+    if (!b) return;
+    input.value = b.dataset.v;
+    input.dispatchEvent(new Event("input"));
+  });
+  input.addEventListener("input", sync);
+  return sync;
+}
+const savedFmt = JSON.parse(localStorage.getItem("fmt") || "{}");
+$("#fPpg").value = savedFmt.ppg || 21;
+$("#fBo").value = savedFmt.bo || 3;
+presetChips($("#ppgChips"), $("#fPpg"), [11, 15, 21], (v) => v)();
+presetChips($("#boChips"), $("#fBo"), [1, 3, 5], (v) => v)();
+$("#fBo").addEventListener("input", () => {
+  // 局数变小时，去掉多余的空行
+  const bo = Math.max(1, Number($("#fBo").value) || 1);
+  const g = $("#games");
+  while (g.children.length > bo && isEmptyRow(g.lastElementChild)) g.lastElementChild.remove();
+  while (g.children.length < Math.min(bo, 2)) addGameRow();
+  renumber();
+  updateSummary();
+});
+
+function isEmptyRow(r) {
+  return !r.querySelector(".a").value && !r.querySelector(".b").value;
+}
+function addGameRow() {
+  const r = document.createElement("div");
+  r.className = "game";
+  r.innerHTML = `<span class="gname"></span>
+    <input class="a" type="number" inputmode="numeric" min="0" placeholder="A">
+    <span>:</span>
+    <input class="b" type="number" inputmode="numeric" min="0" placeholder="B">
+    <button type="button" class="x" aria-label="删除这一局">×</button>`;
+  r.querySelector(".x").onclick = () => {
+    if ($("#games").children.length > 1) r.remove();
+    else r.querySelectorAll("input").forEach((i) => (i.value = ""));
+    renumber();
+    updateSummary();
+  };
+  r.querySelectorAll("input").forEach((i) => i.addEventListener("input", updateSummary));
+  $("#games").appendChild(r);
+  renumber();
+}
+function renumber() {
+  [...$("#games").children].forEach((r, i) => (r.querySelector(".gname").textContent = `第${i + 1}局`));
+}
+$("#addGame").onclick = () => {
+  addGameRow();
+  $("#games").lastElementChild.querySelector(".a").focus();
+};
+
+function readGames() {
+  const games = [];
+  let bad = false;
+  [...$("#games").children].forEach((r) => {
+    const a = r.querySelector(".a").value, b = r.querySelector(".b").value;
+    if (a === "" && b === "") return;
+    if (a === "" || b === "") { bad = "有一局只填了一边"; return; }
+    const x = Number(a), y = Number(b);
+    if (x < 0 || y < 0 || !Number.isInteger(x) || !Number.isInteger(y)) { bad = "比分要填整数"; return; }
+    if (x === y) { bad = "有一局比分相同，分不出胜负"; return; }
+    games.push([x, y]);
+  });
+  const wa = games.filter((g) => g[0] > g[1]).length;
+  const wb = games.length - wa;
+  return { games, wa, wb, bad };
+}
+function updateSummary() {
+  const { games, wa, wb, bad } = readGames();
+  const s = $("#summary");
+  if (bad) s.innerHTML = `<span style="color:var(--red)">${bad}</span>`;
+  else if (!games.length) s.textContent = "";
+  else if (wa === wb) s.innerHTML = `局分 <b>${wa} : ${wb}</b>，还没分出胜负`;
+  else s.innerHTML = `局分 <b>${wa} : ${wb}</b>，${wa > wb ? '<span style="color:var(--green)">A 方胜</span>' : '<span style="color:var(--red)">B 方胜</span>'}`;
+}
+function resetGames() {
+  $("#games").innerHTML = "";
+  const bo = Number($("#fBo").value) || 1;
+  for (let i = 0; i < Math.min(bo, 2); i++) addGameRow();
+  updateSummary();
+}
+
+$("#saveBtn").onclick = async () => {
+  const n = need();
+  if (form.A.length !== n || form.B.length !== n) return toast(`两边各需选 ${n} 人`);
+  const { games, wa, wb, bad } = readGames();
+  if (bad) return toast(bad);
+  if (!games.length) return toast("请填写比分");
+  if (wa === wb) return toast("局分打平，分不出胜负");
+  const ppg = Number($("#fPpg").value) || null;
+  const bo = Number($("#fBo").value) || null;
+  const row = {
+    played_on: $("#fDate").value || todayStr(),
+    kind: form.kind,
+    team_a: form.A,
+    team_b: form.B,
+    games,
+    points_per_game: ppg,
+    best_of: bo,
+    winner: wa > wb ? "A" : "B",
+    note: $("#fNote").value.trim() || null,
+  };
+  $("#saveBtn").disabled = true;
+  try {
+    const [m] = await api("matches", { method: "POST", body: JSON.stringify(row) });
+    matches.unshift(m);
+    sortMatches();
+    localStorage.setItem("fmt", JSON.stringify({ ppg, bo }));
+    form.A = []; form.B = [];
+    $("#fNote").value = "";
+    resetGames();
+    renderAll();
+    toast("已保存 ✓");
+  } catch (e) {
+    toast("保存失败：" + e.message.slice(0, 60));
+  } finally {
+    $("#saveBtn").disabled = false;
+  }
+};
+function sortMatches() {
+  matches.sort((x, y) => (y.played_on + y.created_at).localeCompare(x.played_on + x.created_at));
+}
+
+// ---------- 比赛卡片 ----------
+function matchHTML(m, opts = {}) {
+  const names = (ids) => ids.map((id) => esc(pname(id))).join(" / ");
+  const sa = m.games.map((g) => (g[0] > g[1] ? `<b>${g[0]}</b>` : g[0]));
+  const sb = m.games.map((g) => (g[1] > g[0] ? `<b>${g[1]}</b>` : g[1]));
+  const fmt = [m.points_per_game ? m.points_per_game + "分" : "", m.best_of ? m.best_of + "局" : ""].filter(Boolean).join("·");
+  return `<div class="match">
+    <div class="meta"><span>${m.played_on.slice(5).replace("-", "/")} · ${m.kind === "singles" ? "单打" : "双打"}${fmt ? " · " + fmt : ""}</span>
+      ${opts.noDelete ? "" : `<button class="del" type="button" data-del="${m.id}">删除</button>`}</div>
+    <div class="teams">
+      <span class="t ${m.winner === "A" ? "win" : ""}">${names(m.team_a)}</span><span class="sc">${sa.join("&nbsp;&nbsp;")}</span>
+      <span class="t ${m.winner === "B" ? "win" : ""}">${names(m.team_b)}</span><span class="sc">${sb.join("&nbsp;&nbsp;")}</span>
+    </div>
+    ${m.note ? `<div class="note">${esc(m.note)}</div>` : ""}
+  </div>`;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-del]");
+  if (!b) return;
+  const id = Number(b.dataset.del);
+  if (!confirm("确定删除这场比赛？删除后所有人都看不到了。")) return;
+  try {
+    await api("matches?id=eq." + id, { method: "DELETE" });
+    matches = matches.filter((m) => m.id !== id);
+    renderAll();
+    toast("已删除");
+  } catch (e2) {
+    toast("删除失败：" + e2.message.slice(0, 60));
+  }
+});
+
+// ---------- 记录 ----------
+const hKind = seg($("#hKind"), () => renderHistory());
+$("#hPlayer").onchange = () => renderHistory();
+function playerOptions(sel, allLabel) {
+  const cur = sel.value;
+  sel.innerHTML = (allLabel ? `<option value="">${allLabel}</option>` : "") + players.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
+  if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
+}
+function renderHistory() {
+  const k = hKind();
+  const pid = Number($("#hPlayer").value) || null;
+  const list = matches.filter((m) => (k === "all" || m.kind === k) && (!pid || m.team_a.includes(pid) || m.team_b.includes(pid)));
+  $("#historyList").innerHTML = list.length ? list.map((m) => matchHTML(m)).join("") : '<div class="empty">还没有比赛记录</div>';
+}
+
+// ---------- 排行 ----------
+const rKind = seg($("#rKind"), () => renderRank());
+function computeStats(kind) {
+  const s = new Map(players.map((p) => [p.id, { id: p.id, name: p.name, n: 0, w: 0, gw: 0, gl: 0, pf: 0, pa: 0 }]));
+  for (const m of matches) {
+    if (kind !== "all" && m.kind !== kind) continue;
+    for (const side of ["A", "B"]) {
+      const ids = side === "A" ? m.team_a : m.team_b;
+      for (const id of ids) {
+        const r = s.get(id);
+        if (!r) continue;
+        r.n++;
+        if (m.winner === side) r.w++;
+        for (const g of m.games) {
+          const mine = side === "A" ? g[0] : g[1], theirs = side === "A" ? g[1] : g[0];
+          r.pf += mine; r.pa += theirs;
+          if (mine > theirs) r.gw++; else r.gl++;
+        }
+      }
+    }
+  }
+  return [...s.values()];
+}
+function renderRank() {
+  const rows = computeStats(rKind()).filter((r) => r.n > 0);
+  rows.sort((a, b) => b.w / b.n - a.w / a.n || b.w - a.w || (b.pf - b.pa) - (a.pf - a.pa));
+  if (!rows.length) return ($("#rankBox").innerHTML = '<div class="empty">还没有比赛记录</div>');
+  $("#rankBox").innerHTML = `<table>
+    <tr><th></th><th style="text-align:left">球员</th><th>场</th><th>胜-负</th><th>胜率</th><th>局</th><th>净胜分</th></tr>
+    ${rows.map((r, i) => `<tr class="tap" data-p="${r.id}">
+      <td class="rank ${i < 3 ? "top" : ""}">${["🥇", "🥈", "🥉"][i] || i + 1}</td>
+      <td class="name">${esc(r.name)}</td>
+      <td>${r.n}</td>
+      <td>${r.w}-${r.n - r.w}</td>
+      <td><b>${Math.round((r.w / r.n) * 100)}%</b></td>
+      <td>${r.gw}-${r.gl}</td>
+      <td style="color:${r.pf - r.pa >= 0 ? "var(--green)" : "var(--red)"}">${r.pf - r.pa > 0 ? "+" : ""}${r.pf - r.pa}</td>
+    </tr>`).join("")}
+  </table>`;
+}
+$("#rankBox").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-p]");
+  if (!tr) return;
+  $("#hA").value = tr.dataset.p;
+  if ($("#hB").value === tr.dataset.p) $("#hB").value = "";
+  renderH2H();
+  showView("h2h");
+});
+
+// ---------- 交手 ----------
+$("#hA").onchange = $("#hB").onchange = () => renderH2H();
+function renderH2H() {
+  const a = Number($("#hA").value), b = Number($("#hB").value);
+  const box = $("#h2hBox");
+  if (!a || !b) return (box.innerHTML = '<div class="empty">选两个球员，看看谁更强</div>');
+  if (a === b) return (box.innerHTML = '<div class="empty">请选两个不同的人</div>');
+  const sideOf = (m, id) => (m.team_a.includes(id) ? "A" : m.team_b.includes(id) ? "B" : null);
+  const single = [], versus = [], partner = [];
+  for (const m of matches) {
+    const sa = sideOf(m, a), sb = sideOf(m, b);
+    if (!sa || !sb) continue;
+    if (sa === sb) partner.push(m);
+    else (m.kind === "singles" ? single : versus).push(m);
+  }
+  const tally = (list) => {
+    let wa = 0, pa = 0, pb = 0;
+    for (const m of list) {
+      const s = sideOf(m, a);
+      if (m.winner === s) wa++;
+      for (const g of m.games) { pa += s === "A" ? g[0] : g[1]; pb += s === "A" ? g[1] : g[0]; }
+    }
+    return { wa, wb: list.length - wa, pa, pb };
+  };
+  const na = esc(pname(a)), nb = esc(pname(b));
+  const s1 = tally(single), s2 = tally(versus);
+  const pw = partner.filter((m) => m.winner === sideOf(m, a)).length;
+  const all = { wa: s1.wa + s2.wa, wb: s1.wb + s2.wb };
+  let html = `<div class="card">
+    <div class="h2h">
+      <div><div class="big a">${all.wa}</div><div class="who">${na}</div></div>
+      <div class="who">交手胜场</div>
+      <div><div class="big b">${all.wb}</div><div class="who">${nb}</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="stat-line"><span>单打对决</span><span>${single.length ? `${s1.wa} : ${s1.wb}（总分 ${s1.pa}:${s1.pb}）` : "—"}</span></div>
+    <div class="stat-line"><span>双打对阵</span><span>${versus.length ? `${s2.wa} : ${s2.wb}（总分 ${s2.pa}:${s2.pb}）` : "—"}</span></div>
+    <div class="stat-line"><span>双打搭档</span><span>${partner.length ? `一起 ${partner.length} 场，赢 ${pw} 场（${Math.round((pw / partner.length) * 100)}%）` : "—"}</span></div>
+  </div>`;
+  const list = [...single, ...versus, ...partner];
+  sortList(list);
+  html += `<div class="card"><h2>相关比赛</h2>${list.length ? list.map((m) => matchHTML(m, { noDelete: true })).join("") : '<div class="empty">两人还没有一起打过</div>'}</div>`;
+  box.innerHTML = html;
+}
+function sortList(l) {
+  l.sort((x, y) => (y.played_on + y.created_at).localeCompare(x.played_on + x.created_at));
+}
+
+// ---------- 球员 ----------
+async function addPlayer() {
+  const name = $("#newName").value.trim();
+  if (!name) return toast("请输入名字");
+  if (players.some((p) => p.name === name)) return toast("这个名字已经有了");
+  try {
+    const [p] = await api("players", { method: "POST", body: JSON.stringify({ name }) });
+    players.push(p);
+    $("#newName").value = "";
+    renderAll();
+    toast(`已添加 ${name}`);
+  } catch (e) {
+    toast(e.message.includes("duplicate") ? "这个名字已经有了" : "添加失败：" + e.message.slice(0, 60));
+  }
+}
+$("#addPlayer").onclick = addPlayer;
+$("#newName").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) addPlayer(); });
+function renderPlayers() {
+  const st = computeStats("all");
+  $("#playerList").innerHTML = players.length
+    ? players.map((p) => {
+        const n = st.find((r) => r.id === p.id)?.n || 0;
+        return `<div class="p"><span><b>${esc(p.name)}</b> <span style="color:var(--muted);font-size:13px">${n} 场</span></span>
+          <button class="del" type="button" data-delp="${p.id}">删除</button></div>`;
+      }).join("")
+    : '<div class="empty">还没有球员，先把你和朋友的名字加上</div>';
+}
+$("#playerList").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-delp]");
+  if (!b) return;
+  const id = Number(b.dataset.delp);
+  if (matches.some((m) => m.team_a.includes(id) || m.team_b.includes(id)))
+    return toast("这个人已有比赛记录，不能删除（可先删掉相关比赛）");
+  if (!confirm(`删除球员「${pname(id)}」？`)) return;
+  try {
+    await api("players?id=eq." + id, { method: "DELETE" });
+    players = players.filter((p) => p.id !== id);
+    form.A = form.A.filter((x) => x !== id);
+    form.B = form.B.filter((x) => x !== id);
+    renderAll();
+    toast("已删除");
+  } catch (e2) {
+    toast("删除失败：" + e2.message.slice(0, 60));
+  }
+});
+
+// ---------- 渲染 ----------
+function renderAll() {
+  form.A = form.A.filter((id) => players.some((p) => p.id === id));
+  form.B = form.B.filter((id) => players.some((p) => p.id === id));
+  renderPickers();
+  playerOptions($("#hPlayer"), "所有球员");
+  playerOptions($("#hA"), "选择球员");
+  playerOptions($("#hB"), "选择球员");
+  renderHistory();
+  renderRank();
+  renderH2H();
+  renderPlayers();
+}
+
+resetGames();
+renderAll();
+loadAll(true);
+// 切回页面时自动拉取朋友新记的比分
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadAll(true); });
+</script>
+</body>
+</html>
